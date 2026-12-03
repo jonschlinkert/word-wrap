@@ -66,4 +66,49 @@ describe('wrap', function () {
       '  Supercalifragilistic\u200B\n  expialidocious'
     );
   });
+
+  it('should ignore ANSI colour codes when measuring wrap width:', function () {
+    var green = '\u001b[32m';
+    var red = '\u001b[31m';
+    var reset = '\u001b[39m';
+    var bold = '\u001b[1m';
+    var unbold = '\u001b[22m';
+    var yellow = '\u001b[33m';
+
+    // Visible text fits in width; ANSI must not force an early wrap.
+    assert.equal(
+      wrap(green + 'hello' + reset + ' world', {width: 11, indent: ''}),
+      green + 'hello' + reset + ' world'
+    );
+
+    // Same wrapping as the plain string, with colours preserved in output.
+    var plain = 'this is a long string';
+    var colored = green + 'this' + reset + ' ' + red + 'is' + reset + ' a long string';
+    assert.equal(
+      wrap(colored, {width: 20, indent: ''}).replace(/\u001b\[[\d;]*m/g, ''),
+      wrap(plain, {width: 20, indent: ''})
+    );
+    assert.equal(
+      wrap(colored, {width: 20, indent: ''}),
+      green + 'this' + reset + ' ' + red + 'is' + reset + ' a long \nstring'
+    );
+
+    // Issue #28 example: chalk-style coloured words wrap on visible width.
+    var issue = green + 'this' + reset + ' ' + red + 'is' + reset +
+      ' a long string ' + bold + 'to be' + unbold + ' ' + yellow + 'wrapped' + reset;
+    assert.equal(
+      wrap(issue, {width: 5, indent: '', trim: true}).replace(/\u001b\[[\d;]*[A-Za-z]/g, ''),
+      wrap('this is a long string to be wrapped', {width: 5, indent: '', trim: true})
+    );
+  });
+
+  it('should preserve ANSI codes when cutting long words:', function () {
+    var red = '\u001b[31m';
+    var reset = '\u001b[39m';
+    var word = red + 'Supercalifragilisticexpialidocious' + reset;
+    assert.equal(
+      wrap(word, {width: 24, cut: true, indent: ''}),
+      red + 'Supercalifragilisticexpi\nalidocious' + reset
+    );
+  });
 });
